@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pot-Bouille – La maison de la rue de Choiseul</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      background: #1a1a2e;
+      color: #f0e6d3;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    header {
+      background: #16213e;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #c9a87c;
+      flex-shrink: 0;
+    }
+    header h1 {
+      font-size: 1.3rem;
+      font-weight: normal;
+      letter-spacing: 1px;
+      color: #e8c9a0;
+    }
+    header h1 span {
+      font-style: italic;
+      color: #c9a87c;
+      font-size: 0.9rem;
+      margin-left: 8px;
+    }
+    #relation-panel {
+      background: #0f3460;
+      padding: 8px 16px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.9rem;
+    }
+    #relation-panel select {
+      background: #1a1a2e;
+      color: #f0e6d3;
+      border: 1px solid #c9a87c;
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    #relation-panel select:focus {
+      outline: 2px solid #e8c9a0;
+    }
+    #relation-info {
+      min-width: 180px;
+      color: #e8c9a0;
+      font-style: italic;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+    #svg-container {
+      flex: 1;
+      overflow: auto;
+      background: radial-gradient(circle at 30% 20%, #1e2a4a, #0d0d1a);
+      cursor: grab;
+      position: relative;
+    }
+    #svg-container:active {
+      cursor: grabbing;
+    }
+    #house-svg {
+      display: block;
+      margin: 20px auto;
+      max-width: 100%;
+      height: auto;
+      filter: drop-shadow(0 20px 40px rgba(0,0,0,0.6));
+    }
+    /* Personnages SVG */
+    .character {
+      cursor: pointer;
+      transition: filter 0.2s;
+    }
+    .character:hover {
+      filter: brightness(1.3) drop-shadow(0 0 6px #e8c9a0);
+    }
+    .character.selected {
+      filter: brightness(1.5) drop-shadow(0 0 12px #ffd700);
+    }
+    .character text {
+      font-family: 'Georgia', serif;
+      font-size: 9px;
+      fill: #f0e6d3;
+      text-anchor: middle;
+      pointer-events: none;
+      text-shadow: 0 1px 2px #000;
+    }
+    .floor-label {
+      font-family: 'Georgia', serif;
+      font-size: 11px;
+      fill: #c9a87c;
+      text-anchor: middle;
+      opacity: 0.8;
+      pointer-events: none;
+    }
+    /* Panneau latéral */
+    #sidebar {
+      width: 340px;
+      background: #16213e;
+      border-left: 2px solid #c9a87c;
+      overflow-y: auto;
+      padding: 16px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    #sidebar h2 {
+      font-size: 1.1rem;
+      color: #e8c9a0;
+      border-bottom: 1px solid #c9a87c;
+      padding-bottom: 6px;
+      font-weight: normal;
+    }
+    .char-card {
+      background: #1a1a2e;
+      border-radius: 8px;
+      padding: 10px 12px;
+      border-left: 4px solid #c9a87c;
+    }
+    .char-card .name {
+      font-weight: bold;
+      color: #e8c9a0;
+      font-size: 1rem;
+    }
+    .char-card .role {
+      font-size: 0.8rem;
+      color: #a89b8c;
+      font-style: italic;
+      margin: 2px 0 6px;
+    }
+    .relation-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 0.85rem;
+      border-bottom: 1px dotted #2a2a4a;
+    }
+    .relation-item:last-child {
+      border-bottom: none;
+    }
+    .relation-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-size: 0.7rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .badge-family { background: #2d6a4f; color: #d8f3dc; }
+    .badge-love { background: #9d0208; color: #ffccd5; }
+    .badge-professional { background: #1d3557; color: #a8dadc; }
+    .badge-conflict { background: #6a040f; color: #ffb3c1; }
+    .badge-social { background: #5a189a; color: #e0aaff; }
+    #legend {
+      font-size: 0.75rem;
+      color: #a89b8c;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    #legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    #legend .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    #close-sidebar {
+      display: none;
+      background: #c9a87c;
+      color: #1a1a2e;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: bold;
+    }
+    .toolbar {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+    }
+    .toolbar button {
+      background: #16213e;
+      color: #e8c9a0;
+      border: 1px solid #c9a87c;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.8rem;
+    }
+    .toolbar button:hover {
+      background: #c9a87c;
+      color: #1a1a2e;
+    }
+    @media (max-width: 900px) {
+      #sidebar {
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 300px;
+        z-index: 20;
+        transform: translateX(100%);
+        transition: transform 0.3s;
+      }
+      #sidebar.open {
+        transform: translateX(0);
+      }
+      #close-sidebar {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pot-Bouille <span>— La maison de la rue de Choiseul</span></h1>
+    <div id="relation-panel">
+      <label for="char-select">Voir les relations de :</label>
+      <select id="char-select"><option value="">— Choisir —</option></select>
+      <div id="relation-info"></div>
+    </div>
+  </header>
+
+  <main>
+    <div id="svg-container">
+      <svg id="house-svg" viewBox="0 0 900 780" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- Motifs et dégradés -->
+          <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e8d5b7"/>
+            <stop offset="100%" stop-color="#c9a87c"/>
+          </linearGradient>
+          <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4a4a5a"/>
+            <stop offset="100%" stop-color="#2a2a3a"/>
+          </linearGradient>
+          <linearGradient id="windowGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#a8d8ea"/>
+            <stop offset="100%" stop-color="#6ba3be"/>
+          </linearGradient>
+          <pattern id="brickPattern" width="20" height="10" patternUnits="userSpaceOnUse">
+            <rect width="20" height="10" fill="#c9a87c"/>
+            <rect x="0" y="0" width="9" height="4" fill="#b8956a"/>
+            <rect x="10" y="0" width="9" height="4" fill="#b8956a"/>
+            <rect x="0" y="5" width="4" height="4" fill="#b8956a"/>
+            <rect x="5" y="5" width="9" height="4" fill="#b8956a"/>
+            <rect x="15" y="5" width="4" height="4" fill="#b8956a"/>
+          </pattern>
+          <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+            <feDropShadow dx="2" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.4"/>
+          </filter>
+        </defs>
+
+        <!-- ===== CIEL / FOND ===== -->
+        <rect width="900" height="780" fill="none"/>
+
+        <!-- ===== TOIT ===== -->
+        <polygon points="150,60 750,60 780,130 120,130" fill="url(#roofGrad)" stroke="#1a1a2e" stroke-width="2"/>
+        <!-- Cheminées -->
+        <rect x="200" y="25" width="30" height="40" fill="#5a5a6a" stroke="#2a2a3a" stroke-width="1.5"/>
+        <rect x="670" y="20" width="28" height="45" fill="#5a5a6a" stroke="#2a2a3a" stroke-width="1.5"/>
+        <rect x="195" y="20" width="40" height="8" fill="#4a4a5a"/>
+        <rect x="665" y="15" width="38" height="8" fill="#4a4a5a"/>
+        <!-- Lucarne -->
+        <polygon points="400,50 450,30 500,50" fill="#6a6a7a" stroke="#2a2a3a" stroke-width="1.5"/>
+        <rect x="410" y="50" width="80" height="10" fill="#8a8a9a"/>
+
+        <!-- ===== FAÇADE PRINCIPALE ===== -->
+        <rect x="120" y="130" width="660" height="620" fill="url(#wallGrad)" stroke="#8a7a5a" stroke-width="2"/>
+
+        <!-- Corniche -->
+        <rect x="110" y="128" width="680" height="8" fill="#8a7a5a"/>
+        <rect x="110" y="740" width="680" height="12" fill="#5a4a3a"/>
+
+        <!-- Séparations d'étages -->
+        <line x1="120" y1="250" x2="780" y2="250" stroke="#8a7a5a" stroke-width="2"/>
+        <line x1="120" y1="370" x2="780" y2="370" stroke="#8a7a5a" stroke-width="2"/>
+        <line x1="120" y1="490" x2="780" y2="490" stroke="#8a7a5a" stroke-width="2"/>
+        <line x1="120" y1="610" x2="780" y2="610" stroke="#8a7a5a" stroke-width="2"/>
+        <line x1="120" y1="730" x2="780" y2="730" stroke="#8a7a5a" stroke-width="2"/>
+
+        <!-- ===== REZ-DE-CHAUSSÉE (magasin de soie + concierge) ===== -->
+        <!-- Vitrine magasin -->
+        <rect x="160" y="640" width="200" height="80" fill="#2a2a3a" stroke="#c9a87c" stroke-width="2" rx="3"/>
+        <rect x="170" y="650" width="40" height="60" fill="url(#windowGrad)" opacity="0.7"/>
+        <rect x="220" y="650" width="40" height="60" fill="url(#windowGrad)" opacity="0.7"/>
+        <rect x="270" y="650" width="40" height="60" fill="url(#windowGrad)" opacity="0.7"/>
+        <rect x="320" y="650" width="30" height="60" fill="url(#windowGrad)" opacity="0.7"/>
+        <!-- Enseigne -->
+        <rect x="180" y="620" width="160" height="18" fill="#1a1a2e" stroke="#c9a87c" stroke-width="1"/>
+        <text x="260" y="633" font-family="Georgia" font-size="9" fill="#e8c9a0" text-anchor="middle" font-style="italic">Soieries Vabre</text>
+        <!-- Loge concierge -->
+        <rect x="600" y="640" width="90" height="80" fill="#5a4a3a" stroke="#c9a87c" stroke-width="2" rx="3"/>
+        <text x="645" y="680" font-family="Georgia" font-size="8" fill="#e8c9a0" text-anchor="middle">Loge</text>
+        <text x="645" y="692" font-family="Georgia" font-size="7" fill="#c9a87c" text-anchor="middle">Gourd</text>
+        <!-- Porte d'entrée -->
+        <rect x="420" y="650" width="60" height="80" fill="#3a2a1a" stroke="#c9a87c" stroke-width="2" rx="3"/>
+        <circle cx="470" cy="690" r="3" fill="#e8c9a0"/>
+        <text x="450" y="635" font-family="Georgia" font-size="7" fill="#c9a87c" text-anchor="middle">Entrée</text>
+
+        <!-- ===== 1er ÉTAGE (Vabre / Duveyrier) ===== -->
+        <!-- Fenêtres -->
+        <rect x="170" y="280" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="205" y1="280" x2="205" y2="370" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="170" y1="325" x2="240" y2="325" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <rect x="330" y="280" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="365" y1="280" x2="365" y2="370" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="330" y1="325" x2="400" y2="325" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <rect x="500" y="280" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="535" y1="280" x2="535" y2="370" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="500" y1="325" x2="570" y2="325" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <rect x="650" y="280" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="685" y1="280" x2="685" y2="370" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="650" y1="325" x2="720" y2="325" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <!-- ===== 2e ÉTAGE (M. qui fait des livres / Vabre-Josserand) ===== -->
+        <rect x="170" y="400" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="205" y1="400" x2="205" y2="490" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="170" y1="445" x2="240" y2="445" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <rect x="330" y="400" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="365" y1="400" x2="365" y2="490" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="330" y1="445" x2="400" y2="445" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <rect x="500" y="400" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="535" y1="400" x2="535" y2="490" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="500" y1="445" x2="570" y2="445" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <rect x="650" y="400" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="685" y1="400" x2="685" y2="490" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="650" y1="445" x2="720" y2="445" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <!-- ===== 3e ÉTAGE (Mme Juzeur / Campardon) ===== -->
+        <rect x="170" y="520" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="205" y1="520" x2="205" y2="610" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="170" y1="565" x2="240" y2="565" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <rect x="330" y="520" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="365" y1="520" x2="365" y2="610" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="330" y1="565" x2="400" y2="565" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <rect x="500" y="520" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="535" y1="520" x2="535" y2="610" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="500" y1="565" x2="570" y2="565" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <rect x="650" y="520" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="685" y1="520" x2="685" y2="610" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="650" y1="565" x2="720" y2="565" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <!-- ===== 4e ÉTAGE (Octave / Pichon / Josserand) ===== -->
+        <rect x="170" y="640" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="205" y1="640" x2="205" y2="730" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="170" y1="685" x2="240" y2="685" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <rect x="330" y="640" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="365" y1="640" x2="365" y2="730" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="330" y1="685" x2="400" y2="685" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <rect x="500" y="640" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="535" y1="640" x2="535" y2="730" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="500" y1="685" x2="570" y2="685" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <rect x="650" y="640" width="70" height="90" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2"/>
+        <line x1="685" y1="640" x2="685" y2="730" stroke="#8a7a5a" stroke-width="1.5"/>
+        <line x1="650" y1="685" x2="720" y2="685" stroke="#8a7a5a" stroke-width="1.5"/>
+
+        <!-- ===== 5e ÉTAGE (Domestiques) ===== -->
+        <rect x="170" y="740" width="70" height="30" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2" opacity="0.7"/>
+        <rect x="330" y="740" width="70" height="30" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2" opacity="0.7"/>
+        <rect x="500" y="740" width="70" height="30" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2" opacity="0.7"/>
+        <rect x="650" y="740" width="70" height="30" fill="url(#windowGrad)" stroke="#8a7a5a" stroke-width="2" rx="2" opacity="0.7"/>
+
+        <!-- ===== ÉTIQUETTES D'ÉTAGE ===== -->
+        <text x="60" y="195" class="floor-label" text-anchor="middle">1er</text>
+        <text x="60" y="315" class="floor-label" text-anchor="middle">2e</text>
+        <text x="60" y="435" class="floor-label" text-anchor="middle">3e</text>
+        <text x="60" y="555" class="floor-label" text-anchor="middle">4e</text>
+        <text x="60" y="675" class="floor-label" text-anchor="middle">5e</text>
+        <text x="60" y="710" class="floor-label" text-anchor="middle" font-size="8">(dom.)</text>
+
+        <!-- ===== PERSONNAGES (placés par étage) ===== -->
+        <g id="characters-layer"></g>
+
+        <!-- ===== AILE ANNEXE (personnages hors maison) ===== -->
+        <rect x="790" y="130" width="100" height="300" fill="#2a2a3a" stroke="#c9a87c" stroke-width="1.5" stroke-dasharray="4 2" rx="4" opacity="0.8"/>
+        <text x="840" y="150" font-family="Georgia" font-size="8" fill="#c9a87c" text-anchor="middle">Aile</text>
+        <text x="840" y="162" font-family="Georgia" font-size="8" fill="#c9a87c" text-anchor="middle">annexe</text>
+        <text x="840" y="180" font-family="Georgia" font-size="7" fill="#a89b8c" text-anchor="middle" font-style="italic">(hors maison)</text>
+        <g id="annex-characters-layer"></g>
+      </svg>
+
+      <div class="toolbar">
+        <button id="zoom-in">＋ Zoom</button>
+        <button id="zoom-out">－ Zoom</button>
+        <button id="reset-view">⟲ Réinitialiser</button>
+      </div>
+    </div>
+
+    <aside id="sidebar">
+      <button id="close-sidebar">✕ Fermer</button>
+      <h2 id="sidebar-title">Explorer les personnages</h2>
+      <div id="sidebar-content">
+        <p style="font-size:0.85rem;color:#a89b8c;font-style:italic;">
+          Cliquez sur un personnage dans la maison pour voir ses relations.
+          Vous pouvez également utiliser la liste déroulante en haut.
+        </p>
+        <div id="legend">
+          <span><span class="dot" style="background:#2d6a4f"></span> Famille</span>
+          <span><span class="dot" style="background:#9d0208"></span> Amour / adultère</span>
+          <span><span class="dot" style="background:#1d3557"></span> Professionnel</span>
+          <span><span class="dot" style="background:#6a040f"></span> Conflit</span>
+          <span><span class="dot" style="background:#5a189a"></span> Social</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // ======================= DONNÉES =======================
+    const characters = [
+      // --- REZ-DE-CHAUSSÉE ---
+      { id: 'gourd', name: 'M. Gourd', role: 'Concierge', floor: 'rdc', x: 645, y: 660, color: '#8a7a5a', symbol: '⚜' },
+      { id: 'gourde', name: 'Mme Gourd', role: 'Concierge', floor: 'rdc', x: 675, y: 660, color: '#8a7a5a', symbol: '⚜' },
+
+      // --- 1er ÉTAGE ---
+      { id: 'theophile', name: 'Théophile Vabre', role: 'Fils Vabre', floor: '1', x: 190, y: 310, color: '#1d3557', symbol: '♂' },
+      { id: 'valerie', name: 'Valérie Vabre', role: 'Épouse de Théophile', floor: '1', x: 220, y: 310, color: '#9d0208', symbol: '♀' },
+      { id: 'camille', name: 'Camille Vabre', role: 'Fils de Théophile et Valérie', floor: '1', x: 205, y: 340, color: '#1d3557', symbol: '♂' },
+      { id: 'duveyrier', name: 'Alphonse Duveyrier', role: 'Conseiller, propriétaire', floor: '1', x: 520, y: 310, color: '#1d3557', symbol: '♂' },
+      { id: 'clotilde', name: 'Clotilde Duveyrier', role: 'Fille de M. Vabre', floor: '1', x: 550, y: 310, color: '#9d0208', symbol: '♀' },
+      { id: 'gustave', name: 'Gustave Duveyrier', role: 'Fils (16 ans, pension)', floor: '1', x: 535, y: 340, color: '#1d3557', symbol: '♂' },
+      { id: 'vabre_pere', name: 'M. Vabre père', role: 'Propriétaire de l\'immeuble', floor: '1', x: 580, y: 310, color: '#8a7a5a', symbol: '⚜' },
+
+      // --- 2e ÉTAGE ---
+      { id: 'inconnu', name: 'M. "qui fait des livres"', role: 'Locataire mystérieux', floor: '2', x: 190, y: 430, color: '#5a189a', symbol: '✎' },
+      { id: 'inconnue', name: 'Mme "qui fait des livres"', role: 'Épouse', floor: '2', x: 220, y: 430, color: '#5a189a', symbol: '✎' },
+      { id: 'enfant1', name: 'Enfant inconnu', role: 'Fils', floor: '2', x: 205, y: 460, color: '#5a189a', symbol: '•' },
+      { id: 'enfant2', name: 'Enfant inconnu', role: 'Fille', floor: '2', x: 230, y: 460, color: '#5a189a', symbol: '•' },
+
+      // --- 3e ÉTAGE ---
+      { id: 'juzeur', name: 'Mme Juzeur', role: 'Locataire', floor: '3', x: 190, y: 550, color: '#5a189a', symbol: '♀' },
+      { id: 'campardon', name: 'Achille Campardon', role: 'Architecte', floor: '3', x: 520, y: 550, color: '#1d3557', symbol: '♂' },
+      { id: 'rose', name: 'Rose Campardon', role: 'Épouse d\'Achille', floor: '3', x: 550, y: 550, color: '#9d0208', symbol: '♀' },
+      { id: 'angele', name: 'Angèle Campardon', role: 'Fille (14 ans)', floor: '3', x: 535, y: 580, color: '#1d3557', symbol: '♀' },
+      { id: 'gasparine', name: 'Gasparine', role: 'Cousine de Rose, maîtresse d\'Achille', floor: '3', x: 580, y: 550, color: '#9d0208', symbol: '♀' },
+
+      // --- 4e ÉTAGE ---
+      { id: 'octave', name: 'Octave Mouret', role: 'Héros, commis', floor: '4', x: 190, y: 670, color: '#1d3557', symbol: '♂' },
+      { id: 'pichon', name: 'Jules Pichon', role: 'Employé', floor: '4', x: 350, y: 670, color: '#1d3557', symbol: '♂' },
+      { id: 'marie', name: 'Marie Pichon', role: 'Épouse de Jules', floor: '4', x: 380, y: 670, color: '#9d0208', symbol: '♀' },
+      { id: 'lilitte', name: 'Lilitte Pichon', role: 'Fille', floor: '4', x: 365, y: 700, color: '#1d3557', symbol: '•' },
+      { id: 'josserand', name: 'M. Josserand', role: 'Caissier', floor: '4', x: 520, y: 670, color: '#1d3557', symbol: '♂' },
+      { id: 'eleonore', name: 'Mme Josserand', role: 'Mère tyrannique', floor: '4', x: 550, y: 670, color: '#9d0208', symbol: '♀' },
+      { id: 'hortense', name: 'Hortense Josserand', role: 'Fille', floor: '4', x: 535, y: 700, color: '#9d0208', symbol: '♀' },
+      { id: 'berthe', name: 'Berthe Josserand', role: 'Fille, épouse d\'Auguste', floor: '4', x: 565, y: 700, color: '#9d0208', symbol: '♀' },
+      { id: 'saturnin', name: 'Saturnin Josserand', role: 'Fils fou', floor: '4', x: 595, y: 700, color: '#6a040f', symbol: '♂' },
+
+      // --- 5e ÉTAGE (domestiques) ---
+      { id: 'lisa', name: 'Lisa', role: 'Domestique Campardon', floor: '5', x: 190, y: 755, color: '#5a189a', symbol: '•' },
+      { id: 'victoire', name: 'Victoire', role: 'Domestique Campardon', floor: '5', x: 215, y: 755, color: '#5a189a', symbol: '•' },
+      { id: 'hippolyte', name: 'Hippolyte', role: 'Domestique Duveyrier', floor: '5', x: 350, y: 755, color: '#5a189a', symbol: '•' },
+      { id: 'clemence', name: 'Clémence', role: 'Domestique Duveyrier', floor: '5', x: 375, y: 755, color: '#5a189a', symbol: '•' },
+      { id: 'julie', name: 'Julie', role: 'Domestique Duveyrier', floor: '5', x: 400, y: 755, color: '#5a189a', symbol: '•' },
+      { id: 'louise', name: 'Louise', role: 'Domestique Mme Juzeur', floor: '5', x: 520, y: 755, color: '#5a189a', symbol: '•' },
+      { id: 'adele', name: 'Adèle', role: 'Domestique Josserand', floor: '5', x: 545, y: 755, color: '#5a189a', symbol: '•' },
+      { id: 'francoise', name: 'Françoise', role: 'Domestique Théophile', floor: '5', x: 570, y: 755, color: '#5a189a', symbol: '•' },
+      { id: 'rachel', name: 'Rachel', role: 'Domestique Auguste/Berthe', floor: '5', x: 595, y: 755, color: '#5a189a', symbol: '•' },
+    ];
+
+    // Personnages hors maison (aile annexe)
+    const annexCharacters = [
+      { id: 'bachelard', name: 'Narcisse Bachelard', role: 'Oncle riche', x: 840, y: 200, color: '#8a7a5a', symbol: '⚜' },
+      { id: 'gueulin', name: 'Gueulin', role: 'Neveu de Bachelard', x: 840, y: 230, color: '#1d3557', symbol: '♂' },
+      { id: 'leon', name: 'Léon Josserand', role: 'Fils aîné', x: 840, y: 260, color: '#1d3557', symbol: '♂' },
+      { id: 'dambreville', name: 'Mme Dambreville', role: 'Maîtresse de Léon', x: 840, y: 290, color: '#9d0208', symbol: '♀' },
+      { id: 'clarisse', name: 'Clarisse Bocquet', role: 'Maîtresse de Duveyrier', x: 840, y: 320, color: '#9d0208', symbol: '♀' },
+      { id: 'hedouin', name: 'Caroline Hédouin', role: 'Propriétaire Au Bonheur des Dames', x: 840, y: 350, color: '#1d3557', symbol: '♀' },
+      { id: 'trublot', name: 'Hector Trublot', role: 'Ami, méprise le mariage', x: 840, y: 380, color: '#5a189a', symbol: '♂' },
+      { id: 'verdier', name: 'Verdier', role: 'Amant d\'Hortense', x: 840, y: 410, color: '#9d0208', symbol: '♂' },
+      { id: 'fifi', name: 'Fanny "Fifi" Menu', role: 'Maîtresse de Bachelard', x: 840, y: 440, color: '#9d0208', symbol: '♀' },
+    ];
+
+    // ======================= RELATIONS =======================
+    const relations = {
+      octave: [
+        { target: 'berthe', type: 'Amour / adultère', badge: 'love', desc: 'Berthe devient sa maîtresse ; il l\'aide à redresser le magasin.' },
+        { target: 'marie', type: 'Amour / adultère', badge: 'love', desc: 'Marie Pichon est sa maîtresse ; un enfant naît de leur relation.' },
+        { target: 'valerie', type: 'Amour / adultère', badge: 'love', desc: 'Il fait du pied à Valérie Vabre.' },
+        { target: 'hedouin', type: 'Professionnel', badge: 'professional', desc: 'Caroline Hédouin l\'emploie puis l\'épouse.' },
+        { target: 'auguste', type: 'Professionnel', badge: 'professional', desc: 'Auguste Vabre est son employeur au magasin de soie.' },
+        { target: 'campardon', type: 'Social', badge: 'social', desc: 'Les Campardon le logent et le pensionnent.' },
+        { target: 'josserand', type: 'Social', badge: 'social', desc: 'Il côtoie la famille Josserand.' },
+        { target: 'trublot', type: 'Social', badge: 'social', desc: 'Ami et confident.' },
+      ],
+      berthe: [
+        { target: 'auguste', type: 'Famille', badge: 'family', desc: 'Mariée à Auguste Vabre (mariage d\'argent).' },
+        { target: 'octave', type: 'Amour / adultère', badge: 'love', desc: 'Maîtresse d\'Octave Mouret.' },
+        { target: 'josserand', type: 'Famille', badge: 'family', desc: 'Fille de M. et Mme Josserand.' },
+        { target: 'eleonore', type: 'Famille', badge: 'family', desc: 'Sa mère la pousse à « chasser le mari ».' },
+        { target: 'hortense', type: 'Famille', badge: 'family', desc: 'Sœur.' },
+        { target: 'saturnin', type: 'Famille', badge: 'family', desc: 'Frère interné.' },
+      ],
+      auguste: [
+        { target: 'berthe', type: 'Famille', badge: 'family', desc: 'Époux de Berthe.' },
+        { target: 'octave', type: 'Conflit', badge: 'conflict', desc: 'Le surprend avec Berthe et le provoque en duel.' },
+        { target: 'theophile', type: 'Famille', badge: 'family', desc: 'Frère.' },
+        { target: 'clotilde', type: 'Famille', badge: 'family', desc: 'Sœur.' },
+        { target: 'vabre_pere', type: 'Famille', badge: 'family', desc: 'Fils de M. Vabre.' },
+      ],
+      theophile: [
+        { target: 'valerie', type: 'Famille', badge: 'family', desc: 'Mari de Valérie (mariage malheureux).' },
+        { target: 'auguste', type: 'Famille', badge: 'family', desc: 'Frère.' },
+        { target: 'clotilde', type: 'Famille', badge: 'family', desc: 'Sœur.' },
+        { target: 'vabre_pere', type: 'Famille', badge: 'family', desc: 'Fils de M. Vabre.' },
+      ],
+      valerie: [
+        { target: 'theophile', type: 'Famille', badge: 'family', desc: 'Épouse de Théophile.' },
+        { target: 'octave', type: 'Amour / adultère', badge: 'love', desc: 'Octave lui fait du pied.' },
+      ],
+      duveyrier: [
+        { target: 'clotilde', type: 'Famille', badge: 'family', desc: 'Mari de Clotilde.' },
+        { target: 'gustave', type: 'Famille', badge: 'family', desc: 'Père de Gustave.' },
+        { target: 'vabre_pere', type: 'Famille', badge: 'family', desc: 'Gendre de M. Vabre.' },
+        { target: 'clarisse', type: 'Amour / adultère', badge: 'love', desc: 'Maîtresse (Clarisse Bocquet).' },
+        { target: 'inconnu', type: 'Conflit', badge: 'conflict', desc: 'Le livre de l\'inconnu révèle ses déboires.' },
+      ],
+      clotilde: [
+        { target: 'duveyrier', type: 'Famille', badge: 'family', desc: 'Épouse d\'Alphonse Duveyrier.' },
+        { target: 'gustave', type: 'Famille', badge: 'family', desc: 'Mère de Gustave.' },
+        { target: 'vabre_pere', type: 'Famille', badge: 'family', desc: 'Fille de M. Vabre.' },
+        { target: 'theophile', type: 'Famille', badge: 'family', desc: 'Sœur.' },
+        { target: 'auguste', type: 'Famille', badge: 'family', desc: 'Sœur.' },
+      ],
+      campardon: [
+        { target: 'rose', type: 'Famille', badge: 'family', desc: 'Mari de Rose.' },
+        { target: 'angele', type: 'Famille', badge: 'family', desc: 'Père d\'Angèle.' },
+        { target: 'gasparine', type: 'Amour / adultère', badge: 'love', desc: 'Maîtresse (Gasparine, cousine de Rose).' },
+        { target: 'octave', type: 'Social', badge: 'social', desc: 'Loge Octave et le pensionne.' },
+      ],
+      rose: [
+        { target: 'campardon', type: 'Famille', badge: 'family', desc: 'Épouse d\'Achille.' },
+        { target: 'angele', type: 'Famille', badge: 'family', desc: 'Mère d\'Angèle.' },
+        { target: 'gasparine', type: 'Famille', badge: 'family', desc: 'Cousine ; elle accueille la maîtresse de son mari.' },
+      ],
+      gasparine: [
+        { target: 'campardon', type: 'Amour / adultère', badge: 'love', desc: 'Maîtresse d\'Achille Campardon.' },
+        { target: 'rose', type: 'Famille', badge: 'family', desc: 'Cousine de Rose ; installée chez les Campardon.' },
+      ],
+      josserand: [
+        { target: 'eleonore', type: 'Famille', badge: 'family', desc: 'Mari d\'Éléonore (épouse tyrannique).' },
+        { target: 'berthe', type: 'Famille', badge: 'family', desc: 'Père de Berthe.' },
+        { target: 'hortense', type: 'Famille', badge: 'family', desc: 'Père d\'Hortense.' },
+        { target: 'saturnin', type: 'Famille', badge: 'family', desc: 'Père de Saturnin.' },
+        { target: 'leon', type: 'Famille', badge: 'family', desc: 'Père de Léon.' },
+        { target: 'bachelard', type: 'Famille', badge: 'family', desc: 'Beau-frère (frère d\'Éléonore).' },
+      ],
+      eleonore: [
+        { target: 'josserand', type: 'Famille', badge: 'family', desc: 'Épouse de M. Josserand.' },
+        { target: 'berthe', type: 'Famille', badge: 'family', desc: 'Mère ; la pousse à se marier.' },
+        { target: 'hortense', type: 'Famille', badge: 'family', desc: 'Mère ; la pousse à se marier.' },
+        { target: 'saturnin', type: 'Famille', badge: 'family', desc: 'Mère.' },
+        { target: 'bachelard', type: 'Famille', badge: 'family', desc: 'Sœur de Narcisse Bachelard.' },
+        { target: 'leon', type: 'Famille', badge: 'family', desc: 'Mère.' },
+      ],
+      hortense: [
+        { target: 'verdier', type: 'Amour / adultère', badge: 'love', desc: 'Amant (Verdier).' },
+        { target: 'josserand', type: 'Famille', badge: 'family', desc: 'Fille de M. Josserand.' },
+        { target: 'eleonore', type: 'Famille', badge: 'family', desc: 'Fille de Mme Josserand.' },
+        { target: 'berthe', type: 'Famille', badge: 'family', desc: 'Sœur.' },
+        { target: 'saturnin', type: 'Famille', badge: 'family', desc: 'Frère.' },
+      ],
+      saturnin: [
+        { target: 'josserand', type: 'Famille', badge: 'family', desc: 'Fils de M. Josserand.' },
+        { target: 'eleonore', type: 'Famille', badge: 'family', desc: 'Fils de Mme Josserand.' },
+        { target: 'berthe', type: 'Famille', badge: 'family', desc: 'Frère.' },
+        { target: 'hortense', type: 'Famille', badge: 'family', desc: 'Frère.' },
+      ],
+      marie: [
+        { target: 'pichon', type: 'Famille', badge: 'family', desc: 'Épouse de Jules Pichon.' },
+        { target: 'octave', type: 'Amour / adultère', badge: 'love', desc: 'Maîtresse d\'Octave ; un enfant naît.' },
+        { target: 'lilitte', type: 'Famille', badge: 'family', desc: 'Mère de Lilitte.' },
+      ],
+      pichon: [
+        { target: 'marie', type: 'Famille', badge: 'family', desc: 'Mari de Marie.' },
+        { target: 'lilitte', type: 'Famille', badge: 'family', desc: 'Père de Lilitte.' },
+      ],
+      juzeur: [
+        { target: 'trublot', type: 'Social', badge: 'social', desc: 'Elle tente de le séduire.' },
+        { target: 'josserand', type: 'Social', badge: 'social', desc: 'Confidente de Mme Josserand.' },
+        { target: 'valerie', type: 'Social', badge: 'social', desc: 'Amie de Valérie.' },
+      ],
+      bachelard: [
+        { target: 'eleonore', type: 'Famille', badge: 'family', desc: 'Frère d\'Éléonore Josserand.' },
+        { target: 'fifi', type: 'Amour / adultère', badge: 'love', desc: 'Entretient Fanny « Fifi » Menu.' },
+        { target: 'gueulin', type: 'Famille', badge: 'family', desc: 'Oncle de Gueulin.' },
+        { target: 'berthe', type: 'Famille', badge: 'family', desc: 'Parrain de Berthe (refuse de payer la dot).' },
+      ],
+      leon: [
+        { target: 'dambreville', type: 'Amour / adultère', badge: 'love', desc: 'Maîtresse (Mme Dambreville).' },
+        { target: 'josserand', type: 'Famille', badge: 'family', desc: 'Fils de M. Josserand.' },
+        { target: 'eleonore', type: 'Famille', badge: 'family', desc: 'Fils de Mme Josserand.' },
+      ],
+      clarisse: [
+        { target: 'duveyrier', type: 'Amour / adultère', badge: 'love', desc: 'Maîtresse d\'Alphonse Duveyrier.' },
+      ],
+      hedouin: [
+        { target: 'octave', type: 'Professionnel', badge: 'professional', desc: 'L\'emploie puis l\'épouse.' },
+      ],
+      trublot: [
+        { target: 'octave', type: 'Social', badge: 'social', desc: 'Ami d\'Octave.' },
+        { target: 'juzeur', type: 'Social', badge: 'social', desc: 'Mme Juzeur tente de le séduire.' },
+      ],
+      verdier: [
+        { target: 'hortense', type: 'Amour / adultère', badge: 'love', desc: 'Amant d\'Hortense.' },
+      ],
+      fifi: [
+        { target: 'bachelard', type: 'Amour / adultère', badge: 'love', desc: 'Maîtresse de Narcisse Bachelard.' },
+        { target: 'gueulin', type: 'Famille', badge: 'family', desc: 'Épouse Gueulin à la fin du roman.' },
+      ],
+      gueulin: [
+        { target: 'bachelard', type: 'Famille', badge: 'family', desc: 'Neveu de Narcisse Bachelard.' },
+        { target: 'fifi', type: 'Famille', badge: 'family', desc: 'Épouse Fifi à la fin.' },
+      ],
+      gourde: [
+        { target: 'gourd', type: 'Famille', badge: 'family', desc: 'Épouse de M. Gourd.' },
+      ],
+      inconnu: [
+        { target: 'inconnue', type: 'Famille', badge: 'family', desc: 'Mari.' },
+        { target: 'enfant1', type: 'Famille', badge: 'family', desc: 'Père.' },
+        { target: 'enfant2', type: 'Famille', badge: 'family', desc: 'Père.' },
+        { target: 'duveyrier', type: 'Conflit', badge: 'conflict', desc: 'Son livre révèle les déboires de Duveyrier.' },
+      ],
+      inconnue: [
+        { target: 'inconnu', type: 'Famille', badge: 'family', desc: 'Épouse.' },
+        { target: 'enfant1', type: 'Famille', badge: 'family', desc: 'Mère.' },
+        { target: 'enfant2', type: 'Famille', badge: 'family', desc: 'Mère.' },
+      ],
+      vabre_pere: [
+        { target: 'auguste', type: 'Famille', badge: 'family', desc: 'Père.' },
+        { target: 'theophile', type: 'Famille', badge: 'family', desc: 'Père.' },
+        { target: 'clotilde', type: 'Famille', badge: 'family', desc: 'Père.' },
+      ],
+      gustave: [
+        { target: 'duveyrier', type: 'Famille', badge: 'family', desc: 'Père.' },
+        { target: 'clotilde', type: 'Famille', badge: 'family', desc: 'Mère.' },
+      ],
+      camille: [
+        { target: 'theophile', type: 'Famille', badge: 'family', desc: 'Père.' },
+        { target: 'valerie', type: 'Famille', badge: 'family', desc: 'Mère.' },
+      ],
+      angele: [
+        { target: 'campardon', type: 'Famille', badge: 'family', desc: 'Père.' },
+        { target: 'rose', type: 'Famille', badge: 'family', desc: 'Mère.' },
+      ],
+      lilitte: [
+        { target: 'pichon', type: 'Famille', badge: 'family', desc: 'Père.' },
+        { target: 'marie', type: 'Famille', badge: 'family', desc: 'Mère.' },
+      ],
+      dambreville: [
+        { target: 'leon', type: 'Amour / adultère', badge: 'love', desc: 'Maîtresse de Léon Josserand.' },
+      ],
+    };
+
+    // ======================= RENDU SVG =======================
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const charLayer = document.getElementById('characters-layer');
+    const annexLayer = document.getElementById('annex-characters-layer');
+
+    function createCharacterElement(char, parent) {
+      const g = document.createElementNS(svgNS, 'g');
+      g.setAttribute('class', 'character');
+      g.setAttribute('data-id', char.id);
+      g.setAttribute('transform', `translate(${char.x}, ${char.y})`);
+
+      // Cercle / avatar
+      const circle = document.createElementNS(svgNS, 'circle');
+      circle.setAttribute('r', '14');
+      circle.setAttribute('fill', char.color);
+      circle.setAttribute('stroke', '#f0e6d3');
+      circle.setAttribute('stroke-width', '1.5');
+      circle.setAttribute('opacity', '0.9');
+      g.appendChild(circle);
+
+      // Symbole
+      const symbol = document.createElementNS(svgNS, 'text');
+      symbol.setAttribute('text-anchor', 'middle');
+      symbol.setAttribute('dy', '4');
+      symbol.setAttribute('font-size', '12');
+      symbol.setAttribute('fill', '#fff');
+      symbol.setAttribute('font-weight', 'bold');
+      symbol.textContent = char.symbol;
+      g.appendChild(symbol);
+
+      // Nom (tronqué)
+      const label = document.createElementNS(svgNS, 'text');
+      label.setAttribute('y', '26');
+      label.setAttribute('text-anchor', 'middle');
+      label.setAttribute('font-size', '7.5');
+      label.setAttribute('fill', '#f0e6d3');
+      label.setAttribute('font-family', 'Georgia, serif');
+      // Tronquer le nom si trop long
+      const shortName = char.name.length > 14 ? char.name.substring(0, 12) + '…' : char.name;
+      label.textContent = shortName;
+      g.appendChild(label);
+
+      g.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectCharacter(char.id);
+      });
+
+      parent.appendChild(g);
+    }
+
+    characters.forEach(c => createCharacterElement(c, charLayer));
+    annexCharacters.forEach(c => createCharacterElement(c, annexLayer));
+
+    // ======================= SÉLECTION & RELATIONS =======================
+    const charSelect = document.getElementById('char-select');
+    const relationInfo = document.getElementById('relation-info');
+    const sidebarContent = document.getElementById('sidebar-content');
+    const sidebarTitle = document.getElementById('sidebar-title');
+    const sidebar = document.getElementById('sidebar');
+
+    // Remplir la liste déroulante
+    const allChars = [...characters, ...annexCharacters];
+    allChars.sort((a, b) => a.name.localeCompare(b.name));
+    allChars.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = `${c.name} (${c.role})`;
+      charSelect.appendChild(opt);
+    });
+
+    function selectCharacter(id) {
+      // Mettre à jour la sélection visuelle
+      document.querySelectorAll('.character').forEach(el => {
+        el.classList.toggle('selected', el.dataset.id === id);
+      });
+
+      // Mettre à jour la liste déroulante
+      charSelect.value = id;
+
+      const char = allChars.find(c => c.id === id);
+      if (!char) return;
+
+      // Construire le panneau de relations
+      const rels = relations[id] || [];
+      sidebarTitle.textContent = char.name;
+
+      let html = `
+        <div class="char-card">
+          <div class="name">${char.name}</div>
+          <div class="role">${char.role} — Étage : ${char.floor === 'rdc' ? 'Rez-de-chaussée' : char.floor === '5' ? '5e (domestiques)' : char.floor + 'e étage'}</div>
+        </div>
+      `;
+
+      if (rels.length === 0) {
+        html += `<p style="font-size:0.85rem;color:#a89b8c;font-style:italic;">Aucune relation documentée.</p>`;
+      } else {
+        html += `<div style="margin-top:8px;">`;
+        rels.forEach(rel => {
+          const targetChar = allChars.find(c => c.id === rel.target);
+          if (!targetChar) return;
+          const badgeClass = `badge-${rel.badge}`;
+          html += `
+            <div class="relation-item">
+              <span class="relation-badge ${badgeClass}">${rel.type}</span>
+              <span><strong>${targetChar.name}</strong> — ${rel.desc}</span>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      // Ajouter la légende
+      html += `
+        <div id="legend" style="margin-top:12px;">
+          <span><span class="dot" style="background:#2d6a4f"></span> Famille</span>
+          <span><span class="dot" style="background:#9d0208"></span> Amour</span>
+          <span><span class="dot" style="background:#1d3557"></span> Professionnel</span>
+          <span><span class="dot" style="background:#6a040f"></span> Conflit</span>
+          <span><span class="dot" style="background:#5a189a"></span> Social</span>
+        </div>
+      `;
+
+      sidebarContent.innerHTML = html;
+
+      // Mettre à jour le petit texte en haut
+      const targetChar = allChars.find(c => c.id === id);
+      if (targetChar) {
+        relationInfo.textContent = `${targetChar.name}`;
+      }
+
+      // Ouvrir la sidebar sur mobile
+      if (window.innerWidth <= 900) {
+        sidebar.classList.add('open');
+      }
+    }
+
+    charSelect.addEventListener('change', (e) => {
+      if (e.target.value) {
+        selectCharacter(e.target.value);
+      } else {
+        // Réinitialiser
+        document.querySelectorAll('.character').forEach(el => el.classList.remove('selected'));
+        sidebarTitle.textContent = 'Explorer les personnages';
+        sidebarContent.innerHTML = `
+          <p style="font-size:0.85rem;color:#a89b8c;font-style:italic;">
+            Cliquez sur un personnage dans la maison pour voir ses relations.
+            Vous pouvez également utiliser la liste déroulante en haut.
+          </p>
+          <div id="legend">
+            <span><span class="dot" style="background:#2d6a4f"></span> Famille</span>
+            <span><span class="dot" style="background:#9d0208"></span> Amour / adultère</span>
+            <span><span class="dot" style="background:#1d3557"></span> Professionnel</span>
+            <span><span class="dot" style="background:#6a040f"></span> Conflit</span>
+            <span><span class="dot" style="background:#5a189a"></span> Social</span>
+          </div>
+        `;
+        relationInfo.textContent = '';
+      }
+    });
+
+    // ======================= ZOOM & PAN =======================
+    const svg = document.getElementById('house-svg');
+    const container = document.getElementById('svg-container');
+    let scale = 1;
+    let translateX = 0;
+    let translateY = 0;
+    let isPanning = false;
+    let startX = 0;
+    let startY = 0;
+
+    const zoomInBtn = document.getElementById('zoom-in');
+    const zoomOutBtn = document.getElementById('zoom-out');
+    const resetViewBtn = document.getElementById('reset-view');
+
+    function updateTransform() {
+      svg.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+      svg.style.transformOrigin = 'center center';
+    }
+
+    zoomInBtn.addEventListener('click', () => {
+      scale = Math.min(scale * 1.2, 4);
+      updateTransform();
+    });
+
+    zoomOutBtn.addEventListener('click', () => {
+      scale = Math.max(scale / 1.2, 0.5);
+      updateTransform();
+    });
+
+    resetViewBtn.addEventListener('click', () => {
+      scale = 1;
+      translateX = 0;
+      translateY = 0;
+      updateTransform();
+    });
+
+    // Pan au clic-glisser
+    container.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.character')) return;
+      isPanning = true;
+      startX = e.clientX - translateX;
+      startY = e.clientY - translateY;
+      container.style.cursor = 'grabbing';
+    });
+
+    container.addEventListener('mousemove', (e) => {
+      if (!isPanning) return;
+      translateX = e.clientX - startX;
+      translateY = e.clientY - startY;
+      updateTransform();
+    });
+
+    container.addEventListener('mouseup', () => {
+      isPanning = false;
+      container.style.cursor = 'grab';
+    });
+
+    container.addEventListener('mouseleave', () => {
+      isPanning = false;
+      container.style.cursor = 'grab';
+    });
+
+    // Fermer la sidebar sur mobile
+    document.getElementById('close-sidebar').addEventListener('click', () => {
+      sidebar.classList.remove('open');
+    });
+
+    // ======================= INITIALISATION =======================
+    updateTransform();
+    // Sélectionner Octave par défaut pour montrer un exemple
+    setTimeout(() => selectCharacter('octave'), 500);
+  </script>
+</body>
+</html>
